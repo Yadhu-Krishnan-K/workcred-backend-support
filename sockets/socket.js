@@ -71,12 +71,12 @@ module.exports = (io) => {
         io.to(data.roomId).emit("receiveMessage", msg);
 
         // Create notification
-      const notification = await Notification.create({
-  userId: data.receiverId,
-  title: "New Message",
-  message: "You received a new message",
-  link: `/chat?sender=${data.receiverId}&receiver=${data.senderId}`,
-});
+        const notification = await Notification.create({
+          userId: data.receiverId,
+          title: "New Message",
+          message: "You received a new message",
+          link: `/chat?sender=${data.receiverId}&receiver=${data.senderId}`,
+        });
 
         // Send realtime notification if online
         const receiverSocket = getUserSocket(data.receiverId);
@@ -89,6 +89,17 @@ module.exports = (io) => {
         console.error("❌ Message error:", err);
       }
     });
+
+    socket.on("call-user", (data)=>{
+      const {from, to,roomId} = data
+      const recieverSocketId = getUserSocket(to)
+      io.to(recieverSocketId).emit("incoming-call",{roomId,from})
+    });
+
+    socket.on("end-call",(receiverId)=>{
+      const recieverSocketId = getUserSocket(receiverId)
+      io.to(recieverSocketId).emit("call-ended")
+    })
 
     // Handle disconnect
     socket.on("disconnect", () => {
